@@ -1,0 +1,8 @@
+{
+    "package_name": "photogun",
+    "package_menu_name": "AOA Photo Gun",
+    "package_version": "1.2.0",
+    "vendor": "Pavel Kotyza",
+    "required_camscripter_version": "1.2.3",
+    "ui_link": "/local/camscripter/package/photogun/index.html"
+}

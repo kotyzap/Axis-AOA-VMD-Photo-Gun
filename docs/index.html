@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AOA Photo Gun — automatic burst capture for AXIS Object Analytics</title>
+<meta name="description" content="Turn any AXIS Object Analytics line-crossing alarm into an automatic burst-photo capture, with a dashboard to pick the sharpest shot. Open source, runs on the camera.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --color-primary: #fa520f;
+        --color-primary-deep: #cc3a05;
+        --color-on-primary: #ffffff;
+        --color-cream: #fff8e0;
+        --color-cream-soft: #fffaeb;
+        --color-cream-deeper: #fff0c2;
+        --color-beige-deep: #e6d5a8;
+        --color-ink: #1f1f1f;
+        --color-ink-tint: #3d3d3d;
+        --color-slate: #4a4a4a;
+        --color-steel: #6a6a6a;
+        --color-muted: #a8a8a8;
+        --color-hairline-soft: #ededed;
+        --color-hairline-strong: #c7c7c7;
+        --bg: #fffaeb;
+        --panel: #ffffff;
+        --text: var(--color-ink);
+        --muted: var(--color-steel);
+        --border: var(--color-hairline-soft);
+        --border-strong: var(--color-hairline-strong);
+        --accent: var(--color-primary);
+        --accent-deep: var(--color-primary-deep);
+        --pick: #17a34a;
+        --danger: #d92d20;
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        --shadow-2: 0px 4px 12px rgba(0,0,0,0.04);
+        --shadow-4: 0px 16px 48px -8px rgba(0,0,0,0.12);
+        --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+        --font-body: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+        --sunset-gradient: linear-gradient(90deg, var(--color-primary) 0%, #ffa110 30%, #ffb83e 55%, #ffd900 80%, var(--color-cream) 100%);
+        --container-max: 1700px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+        margin: 0;
+        font-family: var(--font-body);
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.55;
+    }
+    a { color: var(--accent-deep); }
+    .wrap { width: 90%; max-width: var(--container-max); margin: 0 auto; }
+    .panel-bg { background: var(--panel); }
+
+    /* ── Nav ── */
+    nav {
+        position: sticky; top: 0; z-index: 20; height: 64px;
+        background: rgba(255,250,235,0.92); backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--border);
+        display: flex; align-items: center;
+    }
+    nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand {
+        font-family: var(--font-body); font-weight: 600; font-size: 15px; letter-spacing: 0.5px;
+        text-transform: uppercase; display: flex; align-items: center; gap: 9px;
+        white-space: nowrap; flex: none;
+    }
+    .brand .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); display: inline-block; flex: none; }
+    nav .links { display: flex; gap: 36px; font-size: 14px; font-weight: 500; flex: none; }
+    nav .links a { color: var(--color-ink-tint); text-decoration: none; white-space: nowrap; }
+    nav .links a:hover { color: var(--accent-deep); }
+    .btn {
+        font-family: var(--font-body); font-weight: 500; font-size: 14px;
+        padding: 10px 20px; border-radius: var(--radius-md); text-decoration: none;
+        display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border-strong);
+        transition: transform 0.1s ease, background 0.15s ease;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    .btn.primary:hover { background: var(--accent-deep); }
+    .btn.ghost { background: transparent; color: var(--text); }
+    .btn.ghost:hover { border-color: var(--text); }
+
+    /* ── Hero ── */
+    header.hero { position: relative; overflow: hidden; }
+    header.hero::after {
+        content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--sunset-gradient);
+    }
+    header.hero .wrap { padding-top: 40px; padding-bottom: 56px; }
+    .hero-head { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 18px; margin-bottom: 36px; text-align: center; }
+    .badge {
+        display: inline-block; width: fit-content;
+        font-family: var(--font-body); font-weight: 600; font-size: 13px; line-height: 1.4;
+        color: var(--text); background: var(--color-cream-deeper);
+        padding: 4px 10px; border-radius: 9999px;
+    }
+    h1 {
+        font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: 1.1;
+        letter-spacing: -1px; margin: 0; max-width: none;
+    }
+    h1 em { font-style: italic; color: var(--accent-deep); }
+
+    .hero-grid { display: grid; grid-template-columns: 0.8fr 1.35fr; gap: 48px; align-items: center; }
+    .hero-copy { display: flex; flex-direction: column; gap: 22px; }
+    .hero-sub { font-size: 18px; line-height: 1.5; color: var(--color-ink-tint); margin: 0; max-width: 480px; }
+    .hero-ctas { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+    .hero-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .hero-meta span.sep { color: var(--border-strong); }
+
+    /* ── Screenshot frames (real dashboard captures) ── */
+    .mock {
+        border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-4);
+        border: 1px solid var(--border);
+    }
+    .mock-bar { background: var(--panel); padding: 10px 16px; display: flex; gap: 6px; border-bottom: 1px solid var(--border); }
+    .mock-bar span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+    .mock img { display: block; width: 100%; height: auto; background: var(--panel); }
+
+    .shot-frame {
+        border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-2);
+        border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .shot-frame .mock-bar { padding: 8px 14px; }
+    .shot-frame .mock-bar span { width: 8px; height: 8px; }
+    .shot-frame img { display: block; width: 100%; height: auto; max-height: none; object-fit: initial; }
+    .shot-caption { font-size: 13.5px; color: var(--muted); max-width: 620px; margin: 12px 0 0; }
+
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
+    .shot-item .shot-frame { margin-bottom: 12px; }
+    .shot-item h3 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+    .shot-item p { font-size: 13.5px; color: var(--color-slate); margin: 0; }
+
+    /* ── Sections ── */
+    section { padding: 96px 0; }
+    section.bordered { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    h2 { font-family: var(--font-display); font-weight: 400; font-size: 52px; line-height: 1.15; letter-spacing: -0.5px; margin: 0 0 14px; }
+    .section-sub { color: var(--muted); font-size: 16px; max-width: 480px; margin-bottom: 44px; }
+
+    /* Features header: copy left, live screenshot right */
+    .features-head { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; margin-bottom: 56px; }
+    .features-head .section-sub { margin-bottom: 0; }
+
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature-card {
+        background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius-lg);
+        padding: 24px;
+    }
+    .feature-card .icon {
+        width: 46px; height: 46px; border-radius: var(--radius-md);
+        background: var(--color-cream); border: 1px solid var(--color-beige-deep);
+        color: var(--accent-deep); display: flex; align-items: center; justify-content: center;
+        font-size: 18px; margin-bottom: 16px; font-family: var(--font-mono);
+    }
+    .feature-card h3 { font-size: 18px; margin: 0 0 8px; font-weight: 500; }
+    .feature-card p { font-size: 14px; color: var(--color-slate); margin: 0; }
+
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+    .step .num {
+        font-family: var(--font-body); font-weight: 500; font-size: 22px; color: var(--accent-deep);
+        width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--accent);
+        display: flex; align-items: center; justify-content: center; margin-bottom: 18px;
+    }
+    .step h3 { margin: 0 0 8px; font-size: 18px; font-weight: 500; }
+    .step p { margin: 0; color: var(--color-slate); font-size: 14.5px; }
+    .step code { background: var(--bg); padding: 1px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 13px; }
+
+    .quote {
+        font-family: var(--font-display); font-weight: 400; font-size: 64px; line-height: 1.1;
+        letter-spacing: -1px; max-width: 860px; color: var(--text); margin: 0 auto; text-align: center;
+    }
+    .quote em { color: var(--accent-deep); font-style: italic; }
+
+    footer { padding: 40px 40px 48px; background: var(--color-cream); border-top: 1px solid var(--color-beige-deep); }
+    footer .wrap { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; padding: 0; }
+    footer .links { display: flex; gap: 24px; font-size: 15px; font-weight: 500; }
+    footer .links a { color: var(--accent); text-decoration: none; }
+    footer .links a:hover { color: var(--accent-deep); }
+    .fine { font-family: var(--font-body); font-weight: 500; font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 760px) {
+        nav .links { display: none; }
+    }
+    @media (max-width: 1024px) {
+        .hero-grid { grid-template-columns: 1fr; }
+        header.hero .wrap { padding-top: 24px; padding-bottom: 40px; }
+        .features-head { grid-template-columns: 1fr; gap: 32px; }
+        .feature-grid { grid-template-columns: repeat(2, 1fr); }
+        .steps-grid { grid-template-columns: repeat(2, 1fr); }
+        section { padding: 64px 0; }
+    }
+    @media (max-width: 640px) {
+        .wrap { width: 92%; }
+        h1 { font-size: 38px; }
+        h2 { font-size: 28px; }
+        .quote { font-size: 28px; }
+        .feature-grid { grid-template-columns: 1fr; }
+        .steps-grid { grid-template-columns: 1fr; }
+        .brand { font-size: 13px; }
+        nav .btn.primary { padding: 8px 14px; font-size: 13px; }
+    }
+</style>
+</head>
+<body>
+
+<nav>
+    <div class="wrap">
+        <div class="brand"><span class="dot"></span>AOA Photo Gun</div>
+        <div class="links">
+            <a href="#features">Features</a>
+            <a href="#settings">Settings</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="https://github.com/">Docs</a>
+        </div>
+        <a class="btn primary" href="https://github.com/">View on GitHub</a>
+    </div>
+</nav>
+
+<header class="hero">
+    <div class="wrap">
+        <div class="hero-head">
+            <span class="badge">Open source &middot; CamScripter microapp &middot; AXIS FIRMWARE 12</span>
+            <h1>Turn AXIS AOA Line Crossing into <em>a Photo Studio.</em></h1>
+        </div>
+
+        <div class="hero-grid">
+            <div class="hero-copy">
+                <p class="hero-sub">
+                    Your AXIS camera already knows when something crosses the line you drew in
+                    Object Analytics. AOA Photo Gun fires a full-resolution burst the instant it
+                    happens, and gives you a dashboard to pick the sharpest frame — entirely on
+                    the camera, no cloud subscription required.
+                </p>
+                <div class="hero-ctas">
+                    <a class="btn primary" href="https://github.com/">Get the code</a>
+                    <a class="btn ghost" href="#how-it-works">See how it works &rarr;</a>
+                </div>
+                <div class="hero-meta">
+                    <span>MIT licensed</span>
+                    <span class="sep">&middot;</span>
+                    <span>Runs on-camera, no server</span>
+                    <span class="sep">&middot;</span>
+                    <span>Any AOA or VMD scenario</span>
+                </div>
+            </div>
+
+            <div class="mock">
+                <div class="mock-bar"><span></span><span></span><span></span></div>
+                <img src="img/aoa-photo-gun-dashboard-wakeboard-burst-capture.png"
+                     alt="AOA Photo Gun dashboard showing a real 3-shot burst of a wakeboarder catching air, captured automatically off an AXIS Object Analytics line-crossing alarm, with camera and event status both green and 98 bursts recorded">
+            </div>
+        </div>
+    </div>
+</header>
+
+<section id="features" class="panel-bg">
+    <div class="wrap">
+        <div class="features-head">
+            <div>
+                <h2>Built for deciding, not just recording</h2>
+                <p class="section-sub">Every piece exists because a real deployment needed it —
+                    not a spec sheet.</p>
+            </div>
+            <div>
+                <div class="shot-frame">
+                    <div class="mock-bar"><span></span><span></span><span></span></div>
+                    <img src="img/aoa-photo-gun-live-log-event-diagnostics.png"
+                         alt="Live Log panel in the AOA Photo Gun dashboard, color-coded per event: green for a match that triggered a burst, amber for a match ignored during cooldown, gray for events that didn't match a rising edge">
+                </div>
+                <p class="shot-caption">The Live Log, straight off a running camera — every
+                    event, whether it matched, and why it did or didn't fire a burst.</p>
+            </div>
+        </div>
+
+        <div class="feature-grid">
+            <div class="feature-card">
+                <div class="icon">&#9679;</div>
+                <h3>Tuned burst capture</h3>
+                <p>Configurable shot count, spacing, cooldown, resolution, and an optional
+                   delay before the first shot — so the capture matches how fast your
+                   subject actually moves.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#8644;</div>
+                <h3>Two independent trigger paths</h3>
+                <p>The camera's live event stream, or an AXIS Action Rule hitting a plain
+                   HTTP endpoint as a fallback — one flaky connection doesn't cost you
+                   automatic capture.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#9998;</div>
+                <h3>Live, honest diagnostics</h3>
+                <p>A running log of every event, whether it matched your filter, and
+                   whether it produced a burst — plus separate camera-reachable and
+                   event-stream-connected indicators.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#9974;</div>
+                <h3>Full-screen decision view</h3>
+                <p>Inline thumbnails plus a one-shot-at-a-time full-screen preview with
+                   keyboard navigation, for when you actually need to tell frames
+                   apart.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#8593;</div>
+                <h3>FTP export, built in</h3>
+                <p>Push a burst straight to your FTP server with a clean, timestamped
+                   filename — no manual download step between the capture and where it
+                   needs to live.</p>
+            </div>
+            <div class="feature-card">
+                <div class="icon">&#8962;</div>
+                <h3>Runs on the camera</h3>
+                <p>No separate box, no ongoing cloud cost, footage never leaves your
+                   network unless you enable CamStreamer Cloud yourself.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="settings" class="bordered">
+    <div class="wrap">
+        <h2>Every setting, straight from the camera</h2>
+        <p class="section-sub">No mockups — this is the real Settings tab, on a real
+            Q1656, mid-deployment.</p>
+        <div class="shot-grid">
+            <div class="shot-item">
+                <div class="shot-frame">
+                    <div class="mock-bar"><span></span><span></span><span></span></div>
+                    <img src="img/aoa-photo-gun-trigger-source-scenario-picker.png"
+                         alt="Trigger source dropdown in AOA Photo Gun settings, listing real AXIS Object Analytics scenarios and Video Motion Detection profiles fetched live from the camera">
+                </div>
+                <h3>Pick your scenario by name</h3>
+                <p>Refresh list pulls every configured AOA scenario and VMD profile
+                   straight off the camera — no hunting for topic strings.</p>
+            </div>
+            <div class="shot-item">
+                <div class="shot-frame">
+                    <div class="mock-bar"><span></span><span></span><span></span></div>
+                    <img src="img/aoa-photo-gun-view-area-burst-settings.png"
+                         alt="Burst settings in AOA Photo Gun, with a view-area dropdown showing the camera's configured overview and cropped view areas">
+                </div>
+                <h3>Crop to the view that matters</h3>
+                <p>Capture from a specific configured View Area instead of the full
+                   sensor, alongside shot count, spacing, cooldown, and resolution.</p>
+            </div>
+            <div class="shot-item">
+                <div class="shot-frame">
+                    <div class="mock-bar"><span></span><span></span><span></span></div>
+                    <img src="img/aoa-photo-gun-ftp-upload-settings.png"
+                         alt="FTP upload settings panel in AOA Photo Gun, with host, port, credentials, secure FTPS toggle, and remote directory fields">
+                </div>
+                <h3>FTP, configured once</h3>
+                <p>Host, credentials, and an optional FTPS toggle — every burst can push
+                   out automatically from here on.</p>
+            </div>
+            <div class="shot-item">
+                <div class="shot-frame">
+                    <div class="mock-bar"><span></span><span></span><span></span></div>
+                    <img src="img/aoa-photo-gun-camstreamer-cloud-settings.png"
+                         alt="CamStreamer Cloud settings panel in AOA Photo Gun for optional remote dashboard access via device-connect.net">
+                </div>
+                <h3>Cloud access, opt-in only</h3>
+                <p>Paste a device-connect.net URL and token if you want the dashboard
+                   reachable remotely — otherwise everything stays on your network.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="how-it-works" class="panel-bg">
+    <div class="wrap">
+        <h2>How it works</h2>
+        <p class="section-sub">Four steps from a fresh camera to automatic capture.</p>
+        <div class="steps-grid">
+            <div class="step">
+                <div class="num">1</div>
+                <h3>Draw a line, or a motion area</h3>
+                <p>Configure an AXIS Object Analytics line-crossing scenario (or a
+                   Video Motion Detection profile) on the camera, the way you
+                   normally would.</p>
+            </div>
+            <div class="step">
+                <div class="num">2</div>
+                <h3>Install the microapp</h3>
+                <p><code>npm run zip:package</code> and upload the result through
+                   CamScripter — no separate server, no dependencies beyond what
+                   ships in the zip.</p>
+            </div>
+            <div class="step">
+                <div class="num">3</div>
+                <h3>Point it at your scenario</h3>
+                <p>Pick your scenario or VMD profile from a dropdown in Settings,
+                   tune the burst, and save — the app restarts itself.</p>
+            </div>
+            <div class="step">
+                <div class="num">4</div>
+                <h3>Let it catch the moment</h3>
+                <p>Every crossing fires a burst automatically. Open the dashboard
+                   whenever you like to pick the best shot, export it, or download
+                   it.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="wrap">
+        <p class="quote">&ldquo;By the time you've opened live view, whatever crossed the line
+        is gone. <em>Let the camera catch it for you.</em>&rdquo;</p>
+    </div>
+</section>
+
+<footer>
+    <div class="wrap">
+        <div class="fine">AOA Photo Gun &middot; MIT License &middot; a CamScripter microapp for AXIS cameras</div>
+        <div class="links">
+            <a href="https://github.com/">GitHub</a>
+            <a href="https://github.com/">README</a>
+            <a href="https://github.com/">Configuration guide</a>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>

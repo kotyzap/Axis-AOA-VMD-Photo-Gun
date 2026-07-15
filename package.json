@@ -1,0 +1,17 @@
+{
+    "name": "photogun",
+    "version": "1.2.0",
+    "description": "Line-crossing triggered burst photo gun for AXIS Q1656, with an operator dashboard to pick the best shot",
+    "main": "main.js",
+    "scripts": {
+        "zip:package": "tsc && node node_modules/camstreamerlib/CreatePackage.js -i"
+    },
+    "dependencies": {
+        "camstreamerlib": "^3.5.3",
+        "basic-ftp": "^6.0.1"
+    },
+    "devDependencies": {
+        "typescript": "^5.0.0",
+        "@types/node": "^18.0.0"
+    }
+}
