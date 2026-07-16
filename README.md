@@ -13,6 +13,9 @@ on the camera itself, and every time something crosses your line it grabs a mult
 burst at full resolution. No cloud, no separate server — it runs on the camera and is
 reachable from its own web UI.
 
+<img width="2604" height="1632" alt="aoa-photo-gun-dashboard-wakeboard-burst-capture" src="https://github.com/user-attachments/assets/350ac410-806d-4726-b95c-2f809a0662aa" />
+
+
 Originally built to catch planes crossing a strip of sky from a balcony (hence the
 name's history — see below), but the trigger is generic: any AOA line-crossing scenario
 or VMD profile works, for any subject.
